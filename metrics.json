@@ -1,0 +1,183 @@
+{
+  "accuracy": 88.02,
+  "r2": 0.8802,
+  "mae": 18833.0,
+  "train_size": 1168,
+  "test_size": 292,
+  "raw_shape": [
+    1460,
+    81
+  ],
+  "algorithm": "Random Forest Regressor",
+  "n_estimators": 200,
+  "top_features": [
+    "OverallQual",
+    "GrLivArea",
+    "TotalSF",
+    "GarageCars",
+    "TotalBsmtSF",
+    "HouseAge",
+    "TotalBath",
+    "LotArea",
+    "YearBuilt",
+    "RemodAge"
+  ],
+  "feature_importance": {
+    "TotalSF": 41.83,
+    "OverallQual": 38.64,
+    "LotArea": 3.13,
+    "GrLivArea": 3.11,
+    "RemodAge": 2.81,
+    "TotalBath": 2.56,
+    "GarageCars": 2.13,
+    "YearBuilt": 2.08,
+    "HouseAge": 2.07,
+    "TotalBsmtSF": 1.64
+  },
+  "correlation": {
+    "OverallQual": 0.791,
+    "TotalSF": 0.782,
+    "GrLivArea": 0.709,
+    "GarageCars": 0.64,
+    "TotalBath": 0.632,
+    "TotalBsmtSF": 0.614,
+    "YearBuilt": 0.523,
+    "LotArea": 0.264,
+    "RemodAge": -0.507,
+    "HouseAge": -0.523
+  },
+  "actual_sample": [
+    171000,
+    153500,
+    138000,
+    185000,
+    68400,
+    244000,
+    141000,
+    108480,
+    180000,
+    153900,
+    253293,
+    55993,
+    201000,
+    325000,
+    187500,
+    177500,
+    153500,
+    102776,
+    465000,
+    127000
+  ],
+  "pred_sample": [
+    145456,
+    175807,
+    163976,
+    194874,
+    108471,
+    226447,
+    101391,
+    110905,
+    170544,
+    173562,
+    385018,
+    105226,
+    254945,
+    332284,
+    206084,
+    170759,
+    145002,
+    104797,
+    394590,
+    120726
+  ],
+  "cleaning_steps": [
+    {
+      "step": "Drop high-missing columns",
+      "detail": "Removed 6 columns with >40% missing values"
+    },
+    {
+      "step": "Fill numeric nulls",
+      "detail": "Replaced NaN in numeric columns with median"
+    },
+    {
+      "step": "Fill categorical nulls",
+      "detail": "Replaced NaN in text columns with most frequent value"
+    },
+    {
+      "step": "Result",
+      "detail": "Cleaned dataset: 1460 rows \u00d7 75 columns"
+    }
+  ],
+  "feature_steps": [
+    {
+      "step": "HouseAge",
+      "detail": "2024 - YearBuilt \u2192 captures how old the house is"
+    },
+    {
+      "step": "RemodAge",
+      "detail": "2024 - YearRemodAdd \u2192 time since last renovation"
+    },
+    {
+      "step": "TotalSF",
+      "detail": "Basement + 1st Floor + 2nd Floor = total square footage"
+    },
+    {
+      "step": "TotalBath",
+      "detail": "Full + Half baths (weighted) for convenience score"
+    }
+  ],
+  "model_comparison": {
+    "model_1": {
+      "name": "Random Forest Regressor",
+      "r2": 0.8802,
+      "mae": 18833.0,
+      "accuracy": 88.02,
+      "cv_mean_r2": 0.8468,
+      "cv_std": 0.0436,
+      "params": {
+        "n_estimators": 200,
+        "max_depth": 15
+      },
+      "feature_importance": {
+        "TotalSF": 41.83,
+        "OverallQual": 38.64,
+        "LotArea": 3.13,
+        "GrLivArea": 3.11,
+        "RemodAge": 2.81,
+        "TotalBath": 2.56,
+        "GarageCars": 2.13,
+        "YearBuilt": 2.08,
+        "HouseAge": 2.07,
+        "TotalBsmtSF": 1.64
+      }
+    },
+    "model_2": {
+      "name": "Linear Regression",
+      "r2": 0.7972,
+      "mae": 24530.0,
+      "accuracy": 79.72,
+      "cv_mean_r2": 0.7693,
+      "cv_std": 0.058,
+      "params": {
+        "fit_intercept": true,
+        "scaled": true
+      },
+      "coefficients": {
+        "OverallQual": 30.8,
+        "GrLivArea": 14.09,
+        "TotalSF": 13.48,
+        "GarageCars": 11.52,
+        "TotalBath": 7.54,
+        "LotArea": 7.32,
+        "RemodAge": 6.25,
+        "TotalBsmtSF": 3.75,
+        "HouseAge": 2.63,
+        "YearBuilt": 2.63
+      }
+    },
+    "winner": "Random Forest Regressor",
+    "loser": "Linear Regression",
+    "r2_difference": 0.083,
+    "mae_difference": 5697.0
+  }
+}

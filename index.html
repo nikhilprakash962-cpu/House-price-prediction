@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏠 EstateAI — House Price Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --accent: #7c5cfc;
+      --accent2: #c47af5;
+      --accent3: #5ce0fc;
+      --gold: #f5c842;
+      --bg: #07070f;
+      --card: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f0f0f8;
+      --muted: rgba(255, 255, 255, 0.4);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── VIDEO BACKGROUND ── */
+    .video-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .video-bg video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ── PAGE LAYOUT ── */
+    .page {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 520px 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 0 24px;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+
+      background:
+        linear-gradient(to bottom,
+          rgba(4, 6, 20, 0.85) 0%,
+          rgba(4, 6, 20, 0.65) 40%,
+          rgba(4, 6, 20, 0.65) 60%,
+
+          rgba(4, 6, 20, 0.90) 100%),
+
+        linear-gradient(to right,
+          rgba(4, 6, 20, 0.75) 0%,
+          transparent 25%,
+          transparent 75%,
+          rgba(4, 6, 20, 0.75) 100%);
+    }
+
+    .video-bg video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.55;
+      filter: brightness(0.7) saturate(0.8);
+    }
+
+    .predict-card {
+      backdrop-filter: blur(14px);
+      background: rgba(15, 15, 35, 0.55);
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      box-shadow: 0 0 20px rgba(124, 92, 252, 0.4);
+    }
+
+    .logo-text {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-text span {
+      color: var(--accent2);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pill {
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .pill-green {
+      background: rgba(80, 250, 123, 0.12);
+      color: #50fa7b;
+      border: 1px solid rgba(80, 250, 123, 0.25);
+    }
+
+    .pill-purple {
+      background: rgba(124, 92, 252, 0.15);
+      color: var(--accent2);
+      border: 1px solid rgba(124, 92, 252, 0.3);
+    }
+
+    /* ── CENTER ── */
+    .center {
+      grid-column: 2;
+      padding: 44px 0 40px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(124, 92, 252, 0.12);
+      border: 1px solid rgba(124, 92, 252, 0.3);
+      padding: 6px 16px;
+      border-radius: 50px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent2);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(1.3)
+      }
+    }
+
+    .hero h1 {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 30%, var(--accent2) 70%, var(--accent3) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 12px;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+
+    .video-bg video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.6;
+      filter: brightness(0.75) contrast(1.1);
+    }
+
+    .video-bg video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.6;
+      filter: brightness(0.8) contrast(1.1);
+    }
+
+    .predict-card {
+      background: rgba(18, 18, 35, 0.55);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+
+    .predict-card {
+      background: rgba(20, 20, 40, 0.55);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .predict-btn {
+      box-shadow: 0 0 25px rgba(124, 92, 252, 0.35);
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 28px;
+      padding: 36px;
+      backdrop-filter: blur(24px);
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124, 92, 252, 0.6), rgba(92, 224, 252, 0.4), transparent);
+    }
+
+    /* ── SECTION LABEL ── */
+    .sec-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sec-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── FIELDS ── */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.55);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field-val {
+      font-size: 0.73rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Slider */
+    input[type=range] {
+      width: 100%;
+      height: 4px;
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      cursor: pointer;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(124, 92, 252, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+      transition: box-shadow 0.2s;
+    }
+
+    input[type=range]:hover::-webkit-slider-thumb {
+      box-shadow: 0 0 0 5px rgba(124, 92, 252, 0.5), 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Number inputs */
+    .num-input-wrap {
+      position: relative;
+    }
+
+    .num-input-wrap .field-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+      opacity: 0.4;
+    }
+
+    input[type=number] {
+      width: 100%;
+      padding: 12px 14px 12px 36px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      outline: none;
+      transition: all 0.25s;
+      -moz-appearance: textfield;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+    }
+
+    input[type=number]:focus {
+      border-color: rgba(124, 92, 252, 0.6);
+      background: rgba(124, 92, 252, 0.06);
+      box-shadow: 0 0 0 3px rgba(124, 92, 252, 0.12);
+    }
+
+    input[type=number]::placeholder {
+      color: rgba(255, 255, 255, 0.18);
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 22px 0;
+    }
+
+    /* ── PREDICT BTN ── */
+    .btn-predict {
+      width: 100%;
+      padding: 17px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent3) 100%);
+      background-size: 200% 200%;
+      animation: gradShift 4s ease infinite;
+      color: white;
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 30px rgba(124, 92, 252, 0.4);
+    }
+
+    @keyframes gradShift {
+      0% {
+        background-position: 0% 50%
+      }
+
+      50% {
+        background-position: 100% 50%
+      }
+
+      100% {
+        background-position: 0% 50%
+      }
+    }
+
+    .btn-predict::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .btn-predict:hover::before {
+      opacity: 1;
+    }
+
+    .btn-predict:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 40px rgba(124, 92, 252, 0.55);
+    }
+
+    .btn-predict:active {
+      transform: translateY(0);
+    }
+
+    .btn-predict:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* ── LOADING ── */
+    .loading-wrap {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .loading-wrap.show {
+      display: block;
+    }
+
+    .loader-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+
+    .loader-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .ld {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      animation: ldBounce 1.4s ease infinite;
+    }
+
+    .ld:nth-child(1) {
+      background: var(--accent);
+      animation-delay: 0s
+    }
+
+    .ld:nth-child(2) {
+      background: var(--accent2);
+      animation-delay: 0.15s
+    }
+
+    .ld:nth-child(3) {
+      background: var(--accent3);
+      animation-delay: 0.3s
+    }
+
+    .ld:nth-child(4) {
+      background: var(--gold);
+      animation-delay: 0.45s
+    }
+
+    @keyframes ldBounce {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0)
+      }
+
+      30% {
+        transform: translateY(-14px)
+      }
+    }
+
+    /* ── RESULT ── */
+    .result-wrap {
+      display: none;
+      margin-top: 24px;
+    }
+
+    .result-wrap.show {
+      display: block;
+      animation: revealUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes revealUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .result-card {
+      background: linear-gradient(135deg, rgba(124, 92, 252, 0.1) 0%, rgba(92, 224, 252, 0.06) 100%);
+      border: 1px solid rgba(124, 92, 252, 0.3);
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(124, 92, 252, 0.15), transparent 70%);
+    }
+
+    .result-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .result-price {
+      font-size: 3.2rem;
+      font-weight: 900;
+      letter-spacing: -2px;
+      line-height: 1;
+      background: linear-gradient(135deg, #fff 0%, var(--accent2) 60%, var(--accent3) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+
+    .result-sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 8px;
+      position: relative;
+    }
+
+    .conf-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      position: relative;
+    }
+
+    .conf-info {
+      flex: 1;
+      text-align: left;
+    }
+
+    .conf-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .conf-bar-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+      transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .conf-pct {
+      font-size: 1.3rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .range-indicators {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 18px;
+      position: relative;
+    }
+
+    .range-box {
+      flex: 1;
+      text-align: center;
+      padding: 10px 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .range-box:not(:last-child) {
+      margin-right: 8px;
+    }
+
+    .range-box .rb-label {
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .range-box .rb-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    /* ── TEACHER BTN ── */
+    .btn-teacher {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(124, 92, 252, 0.35);
+      background: rgba(124, 92, 252, 0.07);
+      color: rgba(255, 255, 255, 0.7);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.25s;
+    }
+
+    .btn-teacher:hover {
+      background: rgba(124, 92, 252, 0.15);
+      border-color: rgba(124, 92, 252, 0.6);
+      color: white;
+      transform: translateY(-1px);
+    }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-n {
+      font-size: 1.3rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-l {
+      font-size: 0.65rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 3px;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:640px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+
+      .center {
+        grid-column: 1;
+        padding: 20px 0;
+      }
+
+      .hero h1 {
+        font-size: 2rem;
+      }
+
+      .card {
+        padding: 24px;
+        border-radius: 20px;
+      }
+
+      .fields-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .result-price {
+        font-size: 2.4rem;
+      }
+
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+
+      .pill-purple {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="video-bg">
+    <video autoplay muted loop playsinline>
+      <source src="/static/bg.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="bg-overlay"></div>
+
+  <div class="page">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="logo">
+        <div class="logo-icon">🏠</div>
+        <span class="logo-text">Estate<span>AI</span></span>
+      </div>
+      <div class="topbar-right">
+        <span class="pill pill-green">● Model Live</span>
+        <span class="pill pill-purple">88% Accuracy</span>
+      </div>
+    </header>
+
+    <!-- CENTER -->
+    <main class="center">
+      <div class="hero">
+        <div class="hero-eyebrow">Random Forest · 1,460 Sales · Real Data</div>
+        <h1>Predict House<br>Value Instantly</h1>
+        <p>Enter your property details below and let the AI estimate a market price in seconds.</p>
+      </div>
+
+      <div class="card">
+
+        <div class="sec-label">Property Ratings</div>
+        <div class="fields-grid">
+          <div class="field">
+            <div class="field-label">Overall Quality <span class="field-val" id="qualDisp">7 / 10</span></div>
+            <input type="range" id="OverallQual" min="1" max="10" value="7"
+              oninput="syncSlider(this,'qualDisp',v=>v+' / 10')">
+          </div>
+          <div class="field">
+            <div class="field-label">Garage Capacity <span class="field-val" id="garDisp">2 cars</span></div>
+            <input type="range" id="GarageCars" min="0" max="4" value="2"
+              oninput="syncSlider(this,'garDisp',v=>v+' car'+(v==1?'':'s'))">
+          </div>
+          <div class="field">
+            <div class="field-label">Total Bathrooms <span class="field-val" id="bathDisp">2.0</span></div>
+            <input type="range" id="TotalBath" min="1" max="6" step="0.5" value="2"
+              oninput="syncSlider(this,'bathDisp',v=>parseFloat(v).toFixed(1))">
+          </div>
+          <div class="field">
+            <div class="field-label">Year Built <span class="field-val" id="yearDisp">2000</span></div>
+            <input type="range" id="YearBuilt" min="1900" max="2023" value="2000"
+              oninput="syncSlider(this,'yearDisp',v=>v)">
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="sec-label">Area Measurements (sq ft)</div>
+        <div class="fields-grid">
+          <div class="field">
+            <div class="field-label">Above Ground Living</div>
+            <div class="num-input-wrap">
+              <span class="field-icon">📐</span>
+              <input type="number" id="GrLivArea" value="1500" placeholder="1500">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Total Square Footage</div>
+            <div class="num-input-wrap">
+              <span class="field-icon">🏗️</span>
+              <input type="number" id="TotalSF" value="2000" placeholder="2000">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Basement Area</div>
+            <div class="num-input-wrap">
+              <span class="field-icon">🔲</span>
+              <input type="number" id="TotalBsmtSF" value="800" placeholder="800">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Lot Area</div>
+            <div class="num-input-wrap">
+              <span class="field-icon">🌿</span>
+              <input type="number" id="LotArea" value="8000" placeholder="8000">
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <button class="btn-predict" id="predictBtn" onclick="predict()">
+          <div class="btn-inner"><span>⚡</span><span id="btnTxt">Predict Price with AI</span></div>
+        </button>
+
+        <div class="loading-wrap" id="loadWrap">
+          <div class="loader-label">AI model is analyzing your property…</div>
+          <div class="loader-dots">
+            <div class="ld"></div>
+            <div class="ld"></div>
+            <div class="ld"></div>
+            <div class="ld"></div>
+          </div>
+        </div>
+
+        <div class="result-wrap" id="resultWrap">
+          <div class="result-card">
+            <div class="result-eyebrow">✦ AI Estimated Market Value</div>
+            <div class="result-price" id="priceEl">$0</div>
+            <div class="result-sub">Random Forest · Trained on 1,460 Real Estate Sales</div>
+            <div class="conf-row">
+              <div class="conf-info">
+                <div class="conf-title">Model Confidence (R²)</div>
+                <div class="conf-bar-track">
+                  <div class="conf-bar-fill" id="confFill"></div>
+                </div>
+              </div>
+              <div class="conf-pct">88%</div>
+            </div>
+            <div class="range-indicators">
+              <div class="range-box">
+                <div class="rb-label">Low Estimate</div>
+                <div class="rb-val" id="rangeLow">—</div>
+              </div>
+              <div class="range-box">
+                <div class="rb-label">Most Likely</div>
+                <div class="rb-val" id="rangeMid" style="color:var(--accent2)">—</div>
+              </div>
+              <div class="range-box">
+                <div class="rb-label">High Estimate</div>
+                <div class="rb-val" id="rangeHigh">—</div>
+              </div>
+            </div>
+          </div>
+          <a href="/teacher" class="btn-teacher">🎓 &nbsp;Open Teacher Mode — View Full ML Pipeline</a>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-n">88%</div>
+          <div class="stat-l">Accuracy</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n">1,460</div>
+          <div class="stat-l">Homes Trained</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n">±$18k</div>
+          <div class="stat-l">Avg. Error</div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">EstateAI © 2024 · Random Forest · Kaggle House Prices Dataset</footer>
+  </div>
+
+  <script>
+    function syncSlider(el, dispId, fmt) {
+      const min = +el.min, max = +el.max, val = +el.value;
+      const pct = ((val - min) / (max - min)) * 100;
+      el.style.background = `linear-gradient(to right,#7c5cfc ${pct}%,rgba(255,255,255,0.08) ${pct}%)`;
+      document.getElementById(dispId).textContent = fmt(val);
+    }
+    document.querySelectorAll('input[type=range]').forEach(el => el.dispatchEvent(new Event('input')));
+
+    async function predict() {
+      const btn = document.getElementById('predictBtn');
+      const loadWrap = document.getElementById('loadWrap');
+      const resultWrap = document.getElementById('resultWrap');
+      btn.disabled = true;
+      document.getElementById('btnTxt').textContent = 'Analyzing…';
+      loadWrap.classList.add('show');
+      resultWrap.classList.remove('show');
+      const payload = {
+        OverallQual: document.getElementById('OverallQual').value,
+        GrLivArea: document.getElementById('GrLivArea').value,
+        TotalSF: document.getElementById('TotalSF').value,
+        GarageCars: document.getElementById('GarageCars').value,
+        TotalBsmtSF: document.getElementById('TotalBsmtSF').value,
+        YearBuilt: document.getElementById('YearBuilt').value,
+        TotalBath: document.getElementById('TotalBath').value,
+        LotArea: document.getElementById('LotArea').value,
+      };
+      try {
+        const res = await fetch('/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        await new Promise(r => setTimeout(r, 1800));
+        loadWrap.classList.remove('show');
+        btn.disabled = false;
+        document.getElementById('btnTxt').textContent = 'Predict Price with AI';
+        if (data.success) {
+          const p = data.price;
+          document.getElementById('rangeLow').textContent = '$' + Math.round(p * .9).toLocaleString();
+          document.getElementById('rangeMid').textContent = '$' + Math.round(p).toLocaleString();
+          document.getElementById('rangeHigh').textContent = '$' + Math.round(p * 1.1).toLocaleString();
+          resultWrap.classList.add('show');
+          animNum(0, p, 'priceEl');
+          setTimeout(() => { document.getElementById('confFill').style.width = '88%' }, 200);
+        }
+      } catch (e) {
+        loadWrap.classList.remove('show');
+        btn.disabled = false;
+        document.getElementById('btnTxt').textContent = 'Predict Price with AI';
+        alert('Server not reachable. Run: python app.py');
+      }
+    }
+    function animNum(from, to, id) {
+      const el = document.getElementById(id), dur = 1400, fps = 30, steps = dur / fps, inc = (to - from) / steps;
+      let cur = from, c = 0;
+      const t = setInterval(() => {
+        cur += inc; c++;
+        el.textContent = '$' + Math.round(cur).toLocaleString();
+        if (c >= steps) { el.textContent = '$' + Math.round(to).toLocaleString(); clearInterval(t); }
+      }, fps);
+    }
+  </script>
+
+  <canvas id="bgCanvas" style="position:fixed;inset:0;z-index:2;pointer-events:none;width:100%;height:100%;"></canvas>
+
+  <script>
+    // ── CANVAS SETUP ──
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+    let time = 0;
+    let stars = [], clouds = [], priceTags = [], birds = [];
+
+
+    // ── DRAW HELPERS ────────────────────────────────
+    function drawStar(x, y, r, alpha) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+      ctx.fill();
+    }
+
+    function drawMoon(cx, cy, r) {
+      // Glowing halo
+      const grd = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 2.5);
+      grd.addColorStop(0, 'rgba(255,240,180,0.18)');
+      grd.addColorStop(1, 'rgba(255,240,180,0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 2.5, 0, Math.PI * 2); ctx.fill();
+      // Moon body
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff8e0'; ctx.fill();
+      // Crescent shadow
+      ctx.beginPath(); ctx.arc(cx + r * 0.35, cy - r * 0.1, r * 0.82, 0, Math.PI * 2);
+      ctx.fillStyle = '#0d1535'; ctx.fill();
+    }
+
+    function drawCloud(cx, cy, w, alpha) {
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#8899cc';
+      const bw = w * W;
+      [[0, 0, bw * 0.35], [bw * 0.2, -bw * 0.12, bw * 0.28], [bw * 0.45, 0, bw * 0.3], [bw * 0.65, -bw * 0.08, bw * 0.22], [bw * 0.8, 0, bw * 0.2]].forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawSkyscraper(bld) {
+      const bx = bld.x * W;
+      const bw = bld.w * W;
+      const bh = bld.h * H;
+      const by = H - groundH() - bh;
+      // Body
+      const grd = ctx.createLinearGradient(bx, by, bx + bw, by);
+      grd.addColorStop(0, '#0e0e1e');
+      grd.addColorStop(0.5, '#161628');
+      grd.addColorStop(1, '#0a0a18');
+      ctx.fillStyle = grd;
+      ctx.fillRect(bx, by, bw, bh);
+      // Windows
+      const fh = bh / bld.floors;
+      const ww = bw * 0.18, wh = fh * 0.5;
+      for (let row = 0; row < bld.floors; row++) {
+        for (let col = 0; col < 3; col++) {
+          const lit = bld.win.some(w => w[0] === col && w[1] === (row % 6));
+          const wx = bx + col * (bw / 3) + (bw / 3 - ww) / 2;
+          const wy = by + row * fh + fh * 0.2;
+          if (lit) {
+            const flicker = 0.6 + 0.4 * Math.sin(time * 0.03 + col * 1.3 + row * 0.7);
+            ctx.fillStyle = `rgba(255,230,120,${flicker * 0.75})`;
+            // Window glow
+            ctx.shadowColor = 'rgba(255,220,80,0.4)';
+            ctx.shadowBlur = 6;
+            ctx.fillRect(wx, wy, ww, wh);
+            ctx.shadowBlur = 0;
+          } else {
+            ctx.fillStyle = 'rgba(30,40,80,0.6)';
+            ctx.fillRect(wx, wy, ww, wh);
+          }
+        }
+      }
+      // Antenna on tall buildings
+      if (bld.h > 0.38) {
+        ctx.strokeStyle = '#223'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx + bw / 2, by); ctx.lineTo(bx + bw / 2, by - 20); ctx.stroke();
+        const blink = Math.sin(time * 0.05) > 0;
+        if (blink) { ctx.fillStyle = 'rgba(255,80,80,0.9)'; ctx.beginPath(); ctx.arc(bx + bw / 2, by - 22, 3, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+
+    function drawHouse(h) {
+      const hx = h.x * W, hw = h.w * W, hh = h.h * H;
+      const hy = H - groundH() - hh;
+
+      // Wall
+      ctx.fillStyle = h.color;
+      ctx.fillRect(hx, hy, hw, hh);
+
+      // Garage
+      if (h.garage) {
+        const gw = hw * 0.35, gh = hh * 0.45;
+        ctx.fillStyle = '#0d0d1a';
+        ctx.fillRect(hx + hw * 0.05, hy + hh - gh, gw, gh);
+        // Garage door lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(hx + hw * 0.05, hy + hh - gh + i * (gh / 4)); ctx.lineTo(hx + hw * 0.05 + gw, hy + hh - gh + i * (gh / 4)); ctx.stroke(); }
+      }
+
+      // Windows (glowing)
+      const winGlow = 0.5 + 0.5 * Math.sin(time * 0.02 + h.x * 10);
+      const winColor = `rgba(255,230,100,${0.55 + winGlow * 0.3})`;
+      ctx.shadowColor = 'rgba(255,200,50,0.5)'; ctx.shadowBlur = 10;
+      ctx.fillStyle = winColor;
+      // Left window
+      ctx.fillRect(hx + hw * 0.12, hy + hh * 0.22, hw * 0.22, hh * 0.20);
+      // Right window
+      ctx.fillRect(hx + hw * 0.62, hy + hh * 0.22, hw * 0.22, hh * 0.20);
+      ctx.shadowBlur = 0;
+
+      // Door
+      const dw = hw * 0.18, dh = hh * 0.30;
+      const dx = h.door === 'left' ? hx + hw * 0.1 : h.door === 'center' ? hx + (hw - dw) / 2 : hx + hw * 0.72;
+      ctx.fillStyle = h.accent;
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(dx, hy + hh - dh, dw, dh);
+      ctx.globalAlpha = 1;
+      // Door knob
+      ctx.fillStyle = '#f5c842'; ctx.beginPath(); ctx.arc(dx + dw * 0.8, hy + hh - dh * 0.45, 2.5, 0, Math.PI * 2); ctx.fill();
+
+      // Accent trim on windows/door
+      ctx.strokeStyle = h.accent; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.5;
+      ctx.strokeRect(hx + hw * 0.12, hy + hh * 0.22, hw * 0.22, hh * 0.20);
+      ctx.strokeRect(hx + hw * 0.62, hy + hh * 0.22, hw * 0.22, hh * 0.20);
+      ctx.globalAlpha = 1;
+
+      // Roof
+      if (h.roof === 'triangle') {
+        ctx.beginPath();
+        ctx.moveTo(hx - hw * 0.05, hy);
+        ctx.lineTo(hx + hw / 2, hy - hh * 0.38);
+        ctx.lineTo(hx + hw * 1.05, hy);
+        ctx.closePath();
+        const rg = ctx.createLinearGradient(hx, hy - hh * 0.38, hx, hy);
+        rg.addColorStop(0, '#1a0a3a'); rg.addColorStop(1, '#2a1a50');
+        ctx.fillStyle = rg; ctx.fill();
+        // Roof ridge glow
+        ctx.strokeStyle = h.accent; ctx.lineWidth = 1; ctx.globalAlpha = 0.3;
+        ctx.stroke(); ctx.globalAlpha = 1;
+      } else {
+        // Flat roof with parapet
+        ctx.fillStyle = '#1a1a30';
+        ctx.fillRect(hx - hw * 0.02, hy - hh * 0.06, hw * 1.04, hh * 0.06);
+        ctx.fillStyle = h.accent; ctx.globalAlpha = 0.3;
+        ctx.fillRect(hx - hw * 0.02, hy - hh * 0.07, hw * 1.04, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function drawTree(tx) {
+      const x = tx * W, baseY = H - groundH();
+      const trunkH = 28 + Math.random() * 0 + 8;
+      // Trunk
+      ctx.fillStyle = '#1a1005';
+      ctx.fillRect(x - 4, baseY - trunkH, 8, trunkH);
+      // Foliage layers
+      [[0, trunkH, 28], [0, trunkH + 18, 22], [0, trunkH + 32, 16]].forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(x + dx, baseY - dy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#0a1f0a'; ctx.fill();
+        ctx.beginPath(); ctx.arc(x + dx - 4, baseY - dy - 4, r * 0.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#0d280d'; ctx.fill();
+      });
+    }
+
+    function drawPriceTag(tag) {
+      if (tag.alpha <= 0) return;
+      const x = tag.x * W, y = tag.y * H;
+      ctx.save(); ctx.globalAlpha = tag.alpha;
+      const pad = 10, tw = 110, th = 32;
+      // Tag bubble
+      ctx.fillStyle = 'rgba(10,8,25,0.88)';
+      ctx.strokeStyle = 'rgba(124,92,252,0.8)'; ctx.lineWidth = 1.5;
+      roundRect(ctx, x - tw / 2, y - th / 2, tw, th, 8);
+      ctx.fill(); ctx.stroke();
+      // Pin line
+      ctx.strokeStyle = 'rgba(124,92,252,0.5)'; ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x, y + th / 2); ctx.lineTo(x, y + th / 2 + 18); ctx.stroke();
+      ctx.setLineDash([]);
+      // Pin dot
+      ctx.fillStyle = '#7c5cfc'; ctx.beginPath(); ctx.arc(x, y + th / 2 + 20, 4, 0, Math.PI * 2); ctx.fill();
+      // Text
+      ctx.fillStyle = '#c47af5'; ctx.font = 'bold 13px Inter,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tag.price, x, y);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+      ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+      ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+      ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+      ctx.closePath();
+    }
+
+    function drawBird(b) {
+      const x = b.x * W, y = b.y * H;
+      const flap = Math.sin(b.flapT) * 0.3;
+      ctx.strokeStyle = 'rgba(200,220,255,0.5)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x - b.size, y - b.size * (0.5 + flap), x - b.size * 2, y);
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + b.size, y - b.size * (0.5 + flap), x + b.size * 2, y);
+      ctx.stroke();
+    }
+
+    function groundH() { return H * 0.07; }
+
+    function drawGround() {
+      const gh = groundH();
+      // Road
+      const grd = ctx.createLinearGradient(0, H - gh, 0, H);
+      grd.addColorStop(0, '#0e1020');
+      grd.addColorStop(1, '#08080f');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, H - gh, W, gh);
+      // Road center dashes
+      ctx.strokeStyle = 'rgba(255,220,50,0.2)'; ctx.lineWidth = 2; ctx.setLineDash([30, 20]);
+      ctx.beginPath(); ctx.moveTo(0, H - gh * 0.35); ctx.lineTo(W, H - gh * 0.35); ctx.stroke();
+      ctx.setLineDash([]);
+      // Sidewalk
+      ctx.fillStyle = '#12122a';
+      ctx.fillRect(0, H - gh, W, gh * 0.25);
+      // Street lights
+      [0.1, 0.3, 0.5, 0.7, 0.9].forEach(lx => {
+        const lp = lx * W;
+        ctx.strokeStyle = '#1a1a3a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(lp, H - gh); ctx.lineTo(lp, H - gh - 60); ctx.lineTo(lp + 18, H - gh - 60); ctx.stroke();
+        // Light glow
+        const lg = ctx.createRadialGradient(lp + 18, H - gh - 60, 0, lp + 18, H - gh - 60, 25);
+        lg.addColorStop(0, 'rgba(255,230,100,0.35)');
+        lg.addColorStop(1, 'rgba(255,230,100,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lp + 18, H - gh - 60, 25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe070'; ctx.beginPath(); ctx.arc(lp + 18, H - gh - 60, 4, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // ── MAIN LOOP ────────────────────────────────────
+    function draw() {
+      time++;
+      ctx.clearRect(0, 0, W, H);
+
+      // Sky gradient — deep night blue
+      // const sky = ctx.createLinearGradient(0, 0, 0, H);
+      // sky.addColorStop(0, '#020510');
+      // sky.addColorStop(0.35, '#06091e');
+      // sky.addColorStop(0.65, '#0d1230');
+      // sky.addColorStop(1, '#111428');
+      // ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    }
+    draw();
+  </script>
+</body>
+
+</html>
